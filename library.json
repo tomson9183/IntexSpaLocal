@@ -2,12 +2,11 @@
     "id": "{4112DA5F-1E0D-4EE3-B21C-3078E6647704}",
     "author": "tomson9183",
     "name": "IntexSpaLocal",
-    "description": "IP-Symcon Modul zur DIREKTEN, lokalen Steuerung von Intex PureSpa Whirlpools (Tuya, ab 2024) – komplett lokal, ohne Bridge und ohne Zusatzdienste. Spricht das Tuya-3.5-Protokoll (AES-GCM) direkt per Netzwerk an. Mit Steuerungs- und Zeitplan-Kachel sowie Energie-Manager-Anbindung.",
     "url": "https://github.com/tomson9183/IntexSpaLocal",
     "compatibility": {
         "version": "7.0"
     },
-    "version": "1.2.0",
-    "build": 6,
+    "version": "1.2.1",
+    "build": 7,
     "date": 1781128800
 }

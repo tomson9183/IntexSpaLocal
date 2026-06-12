@@ -3,6 +3,7 @@
     "name": "IntexSpaLocal",
     "type": 3,
     "vendor": "Intex",
+    "aliases": [],
     "url": "https://github.com/tomson9183/IntexSpaLocal",
     "parentRequirements": [
         "{018EF6B5-AB94-40C6-AA53-46943E824ACF}"
