@@ -1,0 +1,13 @@
+{
+    "id": "{BBAE34D6-1E7F-4FBF-A378-933B67987958}",
+    "name": "IntexSpaLocal",
+    "type": 3,
+    "vendor": "Intex",
+    "url": "https://github.com/tomson9183/IntexSpaLocal",
+    "parentRequirements": [
+        "{018EF6B5-AB94-40C6-AA53-46943E824ACF}"
+    ],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "ISPL"
+}

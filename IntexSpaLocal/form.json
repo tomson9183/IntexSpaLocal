@@ -1,0 +1,121 @@
+{
+    "elements": [
+        {
+            "type": "Label",
+            "caption": "Direkte lokale Steuerung des Intex PureSpa (Tuya 3.5) – komplett lokal, ohne Bridge und ohne Zusatzdienste. Das Modul hält eine ständige Verbindung offen; der Spa meldet Änderungen in Echtzeit. Bitte IP-Adresse und Local Key eintragen (der Client-Socket wird automatisch angelegt)."
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "SpaIP",
+            "caption": "IP-Adresse des Spa"
+        },
+        {
+            "type": "PasswordTextBox",
+            "name": "SpaLocalKey",
+            "caption": "Tuya Local Key (16 Zeichen) – erforderlich"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "SpaDeviceID",
+            "caption": "Tuya Device-ID (nur für den optionalen Cloud-Abruf nötig)"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "ResyncInterval",
+            "caption": "Sicherheits-Komplettabgleich alle … Sekunden (Echtzeit läuft über Push)",
+            "minimum": 5,
+            "maximum": 300,
+            "suffix": "s"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Local Key automatisch über die Tuya-Cloud holen (optional)",
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Nur nötig, wenn der Local Key oben unbekannt ist. Zugangsdaten stammen aus deinem Tuya-IoT-Cloud-Projekt (Anleitung 02). Danach 'Gerät suchen / Key holen' klicken."
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "CloudAccessID",
+                    "caption": "Cloud Access-ID / Client-ID"
+                },
+                {
+                    "type": "PasswordTextBox",
+                    "name": "CloudAccessSecret",
+                    "caption": "Cloud Access-Secret"
+                },
+                {
+                    "type": "Select",
+                    "name": "CloudRegion",
+                    "caption": "Rechenzentrum / Region",
+                    "options": [
+                        { "caption": "Europa (eu)", "value": "eu" },
+                        { "caption": "USA (us)", "value": "us" },
+                        { "caption": "China (cn)", "value": "cn" },
+                        { "caption": "Indien (in)", "value": "in" }
+                    ]
+                },
+                {
+                    "type": "Button",
+                    "caption": "Gerät suchen / Key holen",
+                    "onClick": "ISPL_FetchKeyFromCloud($id);"
+                }
+            ]
+        },
+        {
+            "type": "Label",
+            "caption": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        },
+        {
+            "type": "Label",
+            "caption": "Anbindung an den offiziellen 'Energie Manager'"
+        },
+        {
+            "type": "CheckBox",
+            "name": "EnableEnergyManager",
+            "caption": "PV-Heizung-Schalter & manuellen Vorrang bereitstellen"
+        },
+        {
+            "type": "Label",
+            "caption": "Dieses Modul rechnet NICHTS – Leistung, Überschuss-Schwellen, Mindest-/Nachlaufzeit und Priorität stellst du komplett im Energie Manager ein. Hier entsteht nur die Variable 'PV-Heizung (Energie Manager)', die der Energie Manager als Verbraucher schaltet. Beim EIN macht das Modul automatisch erst Strom an, dann Heizung; beim AUS erst Heizung aus, dann das Gerät (falls keine andere Funktion läuft)."
+        },
+        {
+            "type": "Label",
+            "caption": "── Manuelles Heizen hat Vorrang ──────────────"
+        },
+        {
+            "type": "Label",
+            "caption": "Schaltest du die Heizung über die Kacheln EIN, darf der Energie Manager sie NICHT ausschalten (Handschaltung gewinnt). Will der Energie Manager mangels Überschuss abschalten, kommt EINMALIG ein Push als Erinnerung. Wichtig: im Energie Manager beim Spa-Verbraucher KEINE 'Bedingung' eintragen – der Vorrang wird hier im Modul geregelt."
+        },
+        {
+            "type": "SelectScript",
+            "name": "ManualPushScriptID",
+            "caption": "Push-Skript für Erinnerung (optional, 0 = nur Log)"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "ManualOverrideResumeHours",
+            "caption": "PV-Automatik nach X Stunden automatisch wieder freigeben (0 = nie)",
+            "minimum": 0,
+            "maximum": 48
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Verbindung testen (Rohdaten anzeigen)",
+            "onClick": "ISPL_TestConnection($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Status jetzt abrufen",
+            "onClick": "ISPL_Poll($id);"
+        }
+    ],
+    "status": [
+        { "code": 102, "icon": "active", "caption": "Aktiv" },
+        { "code": 104, "icon": "inactive", "caption": "Spa nicht erreichbar" },
+        { "code": 201, "icon": "error", "caption": "IP oder Local Key fehlt" }
+    ]
+}
