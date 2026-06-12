@@ -17,7 +17,7 @@
  * angelegt und konfiguriert.
  *
  * Autor: tomson9183
- * Version: 1.2.2
+ * Version: 1.2.3
  */
 
 declare(strict_types=1);
