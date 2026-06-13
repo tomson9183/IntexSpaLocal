@@ -17,7 +17,7 @@
  * angelegt und konfiguriert.
  *
  * Autor: tomson9183
- * Version: 1.2.3
+ * Version: 1.2.4
  */
 
 declare(strict_types=1);
@@ -526,6 +526,8 @@ class IntexSpaLocal extends IPSModuleStrict
         if ($bytes === '') {
             return '';
         }
+        $this->SetBuffer('LastRX', bin2hex($bytes));
+        $this->SendDebug('RX-raw', bin2hex($bytes), 0);
         $this->SetBuffer('RxBuf', $this->GetBuffer('RxBuf') . bin2hex($bytes));
         $this->processRx();
         return '';
@@ -702,10 +704,13 @@ class IntexSpaLocal extends IPSModuleStrict
         $ct = $this->gcmEncrypt($key, $plaintext, $iv, $aad, $tag);
         $frame = $header . $iv . $ct . $tag . self::SUFFIX_6699_BIN;
 
-        $this->SendDebug('TX', 'cmd=' . $cmd . ' len=' . strlen($frame), 0);
+        $buffer = $this->ioEncode($frame);
+        $this->SetBuffer('LastTX', 'cmd=' . $cmd . ' (' . strlen($frame) . 'B) ' . bin2hex($frame));
+        $this->SetBuffer('LastTXBuf', bin2hex($buffer));
+        $this->SendDebug('TX', 'cmd=' . $cmd . ' frame=' . bin2hex($frame), 0);
         $this->SendDataToParent(json_encode([
             'DataID' => self::GUID_CS_TX,
-            'Buffer' => $this->ioEncode($frame),
+            'Buffer' => $buffer,
         ]));
     }
 
@@ -998,42 +1003,49 @@ class IntexSpaLocal extends IPSModuleStrict
 
     public function TestConnection(): void
     {
-        $ip = trim($this->ReadPropertyString('SpaIP'));
+        $ip  = trim($this->ReadPropertyString('SpaIP'));
         $key = $this->ReadPropertyString('SpaLocalKey');
         $pid = $this->getParentID();
-        echo "IP: {$ip}\nLocal-Key-Länge: " . strlen($key) . "\n";
-        echo "Client-Socket-Instanz: " . ($pid > 0 ? $pid : 'KEINE') . "\n";
-        echo "Socket aktiv: " . ($this->HasActiveParent() ? 'ja' : 'nein') . "\n";
-        echo "Verbindungszustand: " . $this->GetBuffer('IoState') . "\n";
-        if (!in_array('aes-128-gcm', openssl_get_cipher_methods(), true)) {
-            echo "WARNUNG: openssl kennt aes-128-gcm nicht!\n";
-        }
-        if (!$this->HasActiveParent()) {
-            echo "\nSocket noch nicht verbunden. Bitte IP prüfen und ein paar Sekunden warten,\n";
-            echo "dann erneut testen. (Der Client-Socket baut die Verbindung selbst auf.)\n";
-            return;
-        }
 
-        // Frischen Komplett-Status anstoßen. Die Antwort kommt asynchron –
-        // die Statusvariablen und die Kachel aktualisieren sich gleich danach.
-        $this->Poll();
+        echo "===== DIAGNOSE =====\n";
+        echo "PHP: " . PHP_VERSION . "\n";
+        echo "GCM (aes-128-gcm): " . (in_array('aes-128-gcm', openssl_get_cipher_methods(), true) ? 'ja' : 'NEIN!') . "\n";
+        echo "mbstring: " . (function_exists('mb_convert_encoding') ? 'ja' : 'NEIN!') . "\n";
 
-        // Zuletzt empfangene Rohdaten (vom vorigen Push/Abgleich), falls vorhanden
-        $last = $this->GetBuffer('LastDps');
-        if ($last !== '' && $last !== false) {
-            $dps = json_decode($last, true) ?: [];
-            echo "\nZuletzt empfangene Datenpunkte:\n";
-            foreach ($dps as $dp => $v) {
-                $vs = is_bool($v) ? ($v ? 'true' : 'false') : (string)$v;
-                echo "  DP {$dp} = {$vs}\n";
-            }
-            echo "\nAktuell dekodiert: Power=" . ($this->GetValue('Power') ? 'EIN' : 'AUS')
-               . " Heizung=" . ($this->GetValue('Heater') ? 'EIN' : 'AUS')
-               . " Ist=" . $this->GetValue('CurrentTemperature') . "°C"
-               . " Soll=" . $this->GetValue('TargetTemperature') . "°C\n";
+        echo "\n--- Konfiguration ---\n";
+        echo "IP: {$ip}\n";
+        echo "Local-Key-Länge: " . strlen($key) . " (soll 16)\n";
+
+        echo "\n--- Client-Socket (Parent " . ($pid ?: 'KEINER') . ") ---\n";
+        if ($pid > 0) {
+            $inst = @IPS_GetInstance($pid);
+            echo "Status: " . ($inst['InstanceStatus'] ?? '?') . " (102 = aktiv/verbunden)\n";
+            echo "Host: " . @IPS_GetProperty($pid, 'Host') . "\n";
+            echo "Port: " . @IPS_GetProperty($pid, 'Port') . "\n";
+            echo "Open: " . (@IPS_GetProperty($pid, 'Open') ? 'an' : 'aus') . "\n";
+        }
+        echo "HasActiveParent: " . ($this->HasActiveParent() ? 'ja' : 'nein') . "\n";
+
+        echo "\n--- Modul-Zustand ---\n";
+        echo "IoState: " . ($this->GetBuffer('IoState') ?: '(leer)') . "\n";
+        echo "SessionKey-Länge: " . strlen($this->sessionKey()) . "\n";
+
+        echo "\n--- Letzter gesendeter Frame (mein Code) ---\n";
+        echo ($this->GetBuffer('LastTX') ?: '(noch nichts gesendet)') . "\n";
+        echo "als IO-Buffer (utf8): " . ($this->GetBuffer('LastTXBuf') ?: '-') . "\n";
+
+        echo "\n--- Zuletzt empfangene Rohbytes ---\n";
+        echo ($this->GetBuffer('LastRX') ?: '(noch nichts empfangen)') . "\n";
+        echo "Letzte DPS: " . ($this->GetBuffer('LastDps') ?: '(noch keine)') . "\n";
+
+        echo "\n--- Aktion ---\n";
+        if ($this->HasActiveParent()) {
+            $this->startHandshake();
+            echo "Handshake angestoßen. Bitte 2 s warten und ERNEUT 'Verbindung testen'\n";
+            echo "klicken – dann zeigen 'Letzter Frame' und 'Rohbytes' das Ergebnis.\n";
         } else {
-            echo "\nStatus angefordert. Die Werte erscheinen in 1–2 s in den Variablen/der Kachel.\n";
-            echo "Falls nicht: Rechtsklick auf die Instanz → Debug öffnen und Meldungen prüfen.\n";
+            echo "Socket NICHT aktiv. Prüfe IP/Port/Open oben und ob der Spa erreichbar ist\n";
+            echo "(läuft evtl. noch die alte Brücke / Intex-App und blockiert Port 6668?).\n";
         }
     }
 
