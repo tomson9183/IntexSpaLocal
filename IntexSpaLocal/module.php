@@ -17,7 +17,7 @@
  * angelegt und konfiguriert.
  *
  * Autor: tomson9183
- * Version: 1.2.5
+ * Version: 1.2.6
  */
 
 declare(strict_types=1);
@@ -1026,6 +1026,21 @@ class IntexSpaLocal extends IPSModuleStrict
         echo "\n--- Konfiguration ---\n";
         echo "IP: {$ip}\n";
         echo "Local-Key-Länge: " . strlen($key) . " (soll 16)\n";
+
+        echo "\n--- Netzwerk-Test (direkt aus Symcon/Docker heraus) ---\n";
+        $t0 = microtime(true);
+        $fp = @stream_socket_client('tcp://' . $ip . ':' . self::TUYA_PORT, $errno, $errstr, 5.0);
+        $ms = (int)round((microtime(true) - $t0) * 1000);
+        if ($fp) {
+            echo "TCP {$ip}:" . self::TUYA_PORT . " ERREICHBAR ✅ ({$ms} ms)\n";
+            echo ">>> Symcon erreicht den Spa. Liegt also am Client-Socket, nicht am Netzwerk.\n";
+            @fclose($fp);
+        } else {
+            echo "TCP {$ip}:" . self::TUYA_PORT . " NICHT erreichbar ❌ ({$ms} ms)\n";
+            echo "    Fehler: {$errstr} (errno {$errno})\n";
+            echo ">>> Symcon (Docker) kommt NICHT an die Spa-IP – das ist ein Docker-NETZWERK-Problem!\n";
+            echo "    Lösung: Symcon-Container auf 'Host'-Netzwerk umstellen (oder macvlan).\n";
+        }
 
         echo "\n--- Client-Socket (Parent " . ($pid ?: 'KEINER') . ") ---\n";
         if ($pid > 0) {
