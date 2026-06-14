@@ -17,7 +17,7 @@
  * angelegt und konfiguriert.
  *
  * Autor: tomson9183
- * Version: 1.2.4
+ * Version: 1.2.5
  */
 
 declare(strict_types=1);
@@ -623,9 +623,12 @@ class IntexSpaLocal extends IPSModuleStrict
             $this->SendDebug('Handshake', 'NEG_RESP zu kurz', 0);
             return;
         }
-        $remoteNonce = substr($payload, 0, 16);
+        // Das Gerät stellt der Antwort einen 4-Byte-Retcode voran. Die LETZTEN
+        // 48 Bytes sind immer remote_nonce(16) + HMAC(32) – egal ob Vorspann da ist.
+        $nh = substr($payload, -48);
+        $remoteNonce = substr($nh, 0, 16);
         $hmacCheck = hash_hmac('sha256', self::LOCAL_NONCE, $realKey, true);
-        if (!hash_equals($hmacCheck, substr($payload, 16, 32))) {
+        if (!hash_equals($hmacCheck, substr($nh, 16, 32))) {
             $this->SendDebug('Handshake', 'HMAC-Prüfung fehlgeschlagen (falscher Local Key?)', 0);
             $this->SetBuffer('IoState', 'idle');
             return;
@@ -729,6 +732,14 @@ class IntexSpaLocal extends IPSModuleStrict
     /** Sucht das dps-Objekt robust im (evtl. verschachtelten) Antwort-JSON. */
     private function extractDps(string $json): ?array
     {
+        // Antworten haben evtl. einen 4-Byte-Retcode-Vorspann (und ggf. Reste)
+        // vor/nach dem JSON -> sauber auf den {...}-Bereich eingrenzen.
+        $start = strpos($json, '{');
+        $end = strrpos($json, '}');
+        if ($start === false || $end === false || $end < $start) {
+            return null;
+        }
+        $json = substr($json, $start, $end - $start + 1);
         $j = json_decode($json, true);
         if (!is_array($j)) {
             return null;
